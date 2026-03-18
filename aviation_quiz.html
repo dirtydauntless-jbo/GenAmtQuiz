@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMT Knowledge Check</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --panel: #111417;
+    --border: #1e2328;
+    --accent: #f0a500;
+    --accent2: #e05c2a;
+    --text: #dce3ea;
+    --muted: #5a6370;
+    --correct: #2a7a4a;
+    --correct-light: #3aaa66;
+    --wrong: #7a2a2a;
+    --wrong-light: #cc4444;
+    --radius: 4px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  /* ---- SHARED ---- */
+  .header { background: var(--panel); border-bottom: 2px solid var(--accent); padding: 20px 40px; display: flex; align-items: baseline; gap: 16px; position: sticky; top: 0; z-index: 100; }
+  .header h1 { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 3px; color: var(--accent); }
+  .header .subtitle { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  .header .mode-badge { margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; padding: 4px 10px; border: 1px solid var(--accent); color: var(--accent); border-radius: var(--radius); }
+  .header .mode-badge.teacher { border-color: #7a5af8; color: #7a5af8; }
+  .progress-bar-wrap { background: var(--border); height: 3px; width: 100%; }
+  .progress-bar { height: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.4s ease; }
+  .btn { font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; letter-spacing: 1.5px; text-transform: uppercase; padding: 12px 24px; border: none; border-radius: var(--radius); cursor: pointer; transition: opacity 0.2s, transform 0.1s; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #000; font-weight: 600; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+  .btn:disabled { opacity: 0.3; cursor: default; }
+  .btn-purple { background: #7a5af8; color: #fff; font-weight: 600; }
+  .btn-purple:hover { opacity: 0.88; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ---- MODE SELECT ---- */
+  #modeSelect { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; padding: 40px; animation: fadeIn 0.4s ease; }
+  .mode-title { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 4px; color: var(--accent); margin-bottom: 8px; }
+  .mode-subtitle { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 48px; }
+  .mode-cards { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  .mode-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 36px 40px; width: 280px; cursor: pointer; transition: border-color 0.2s, transform 0.2s; text-align: center; }
+  .mode-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+  .mode-card.teacher-card:hover { border-color: #7a5af8; }
+  .mode-icon { font-size: 2.5rem; margin-bottom: 16px; }
+  .mode-name { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 2px; color: var(--text); margin-bottom: 8px; }
+  .mode-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+  /* ---- NAME ENTRY ---- */
+  #nameEntry { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; padding: 40px; animation: fadeIn 0.4s ease; }
+  .name-box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 40px; width: 100%; max-width: 440px; }
+  .name-box h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 3px; color: var(--accent); margin-bottom: 6px; }
+  .name-box p { font-size: 0.82rem; color: var(--muted); margin-bottom: 28px; }
+  .name-input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; font-family: 'IBM Plex Sans', sans-serif; font-size: 1rem; color: var(--text); outline: none; transition: border-color 0.2s; margin-bottom: 16px; }
+  .name-input:focus { border-color: var(--accent); }
+
+  /* ---- QUIZ ---- */
+  #quizWrapper { display: none; }
+  .stats-row { display: flex; gap: 32px; padding: 16px 40px; background: var(--panel); border-bottom: 1px solid var(--border); font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; flex-wrap: wrap; }
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat-label { color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .stat-value { color: var(--text); font-size: 1.1rem; font-weight: 500; }
+  .stat-value.accent { color: var(--accent); }
+  .section-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 24px 40px 0; }
+  .section-tab { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; letter-spacing: 1px; text-transform: uppercase; padding: 5px 10px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .section-tab.active { border-color: var(--accent); color: var(--accent); background: rgba(240,165,0,0.08); }
+  .section-tab.done { border-color: var(--correct); color: var(--correct-light); }
+  .main { max-width: 860px; margin: 0 auto; padding: 40px 24px; }
+  .section-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--border); border-left: 3px solid var(--accent); padding: 6px 14px; font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 20px; }
+  .question-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; margin-bottom: 24px; animation: fadeIn 0.3s ease; }
+  .q-number { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; margin-bottom: 12px; }
+  .q-text { font-size: 1.1rem; font-weight: 300; line-height: 1.6; color: var(--text); margin-bottom: 28px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn { display: flex; align-items: flex-start; gap: 14px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; cursor: pointer; text-align: left; font-family: 'IBM Plex Sans', sans-serif; font-size: 0.92rem; color: var(--text); transition: border-color 0.15s, background 0.15s; line-height: 1.5; width: 100%; }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(240,165,0,0.06); }
+  .option-btn:disabled { cursor: default; }
+  .option-letter { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 500; color: var(--muted); min-width: 18px; padding-top: 1px; flex-shrink: 0; }
+  .option-btn.correct { border-color: var(--correct-light); background: rgba(58,170,102,0.12); }
+  .option-btn.correct .option-letter { color: var(--correct-light); }
+  .option-btn.wrong { border-color: var(--wrong-light); background: rgba(204,68,68,0.12); }
+  .option-btn.wrong .option-letter { color: var(--wrong-light); }
+  .feedback { margin-top: 20px; padding: 14px 18px; border-radius: var(--radius); font-size: 0.88rem; line-height: 1.5; display: none; }
+  .feedback.show { display: block; animation: fadeIn 0.2s ease; }
+  .feedback.correct { background: rgba(58,170,102,0.1); border-left: 3px solid var(--correct-light); color: #a0d8b8; }
+  .feedback.wrong { background: rgba(204,68,68,0.1); border-left: 3px solid var(--wrong-light); color: #d8a0a0; }
+  .nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; }
+
+  /* ---- RESULTS ---- */
+  #resultsScreen { display: none; text-align: center; padding: 60px 24px; max-width: 600px; margin: 0 auto; }
+  #resultsScreen.show { display: block; animation: fadeIn 0.4s ease; }
+  .results-title { font-family: 'Bebas Neue', sans-serif; font-size: 4rem; letter-spacing: 4px; color: var(--accent); margin-bottom: 8px; }
+  .results-score { font-family: 'IBM Plex Mono', monospace; font-size: 1rem; color: var(--muted); margin-bottom: 40px; }
+  .score-big { font-family: 'Bebas Neue', sans-serif; font-size: 6rem; color: var(--text); line-height: 1; margin-bottom: 4px; }
+  .score-label { font-size: 0.8rem; color: var(--muted); letter-spacing: 2px; font-family: 'IBM Plex Mono', monospace; }
+  .section-breakdown { margin: 40px 0; text-align: left; }
+  .breakdown-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+  .breakdown-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .breakdown-name { flex: 1; font-size: 0.85rem; color: var(--text); }
+  .breakdown-score { font-family: 'IBM Plex Mono', monospace; font-size: 0.85rem; }
+  .breakdown-bar { height: 3px; background: var(--border); flex: 2; border-radius: 2px; overflow: hidden; }
+  .breakdown-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 1s ease; }
+  .results-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+
+  /* ---- TEACHER DASHBOARD ---- */
+  #teacherDash { display: none; padding: 32px 40px; animation: fadeIn 0.4s ease; }
+  .dash-header { display: flex; align-items: center; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; }
+  .dash-title { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 3px; color: var(--text); }
+  .dash-subtitle { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; }
+  .dash-actions { margin-left: auto; display: flex; gap: 10px; }
+  .summary-cards { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 32px; }
+  .summary-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; flex: 1; min-width: 140px; }
+  .summary-card .sc-label { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .summary-card .sc-value { font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem; color: var(--accent); letter-spacing: 2px; }
+  .summary-card .sc-value.purple { color: #7a5af8; }
+  .summary-card .sc-value.green { color: var(--correct-light); }
+  .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 32px; }
+  .table-wrap table { width: 100%; border-collapse: collapse; }
+  .table-wrap th { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02); }
+  .table-wrap td { font-size: 0.85rem; padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .table-wrap tr:last-child td { border-bottom: none; }
+  .table-wrap tr:hover td { background: rgba(255,255,255,0.02); }
+  .grade-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 500; }
+  .grade-a { background: rgba(58,170,102,0.15); color: var(--correct-light); }
+  .grade-b { background: rgba(240,165,0,0.15); color: var(--accent); }
+  .grade-c { background: rgba(224,92,42,0.15); color: var(--accent2); }
+  .grade-f { background: rgba(204,68,68,0.15); color: var(--wrong-light); }
+  .expand-btn { background: transparent; border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 10px; font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .expand-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .detail-row { background: rgba(0,0,0,0.3); }
+  .detail-row td { padding: 0; }
+  .detail-inner { padding: 16px 20px; display: none; }
+  .detail-inner.open { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .detail-section { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; }
+  .detail-section-name { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .detail-section-score { font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem; }
+  .empty-state { text-align: center; padding: 60px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; letter-spacing: 2px; }
+  .class-avg-bar { margin-bottom: 32px; }
+  .cab-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .cab-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .cab-name { font-size: 0.78rem; color: var(--text); min-width: 200px; }
+  .cab-bar-wrap { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .cab-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+  .cab-pct { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--muted); min-width: 40px; text-align: right; }
+  .teacher-pass { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; padding: 40px; }
+  .teacher-pass-box { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 40px; width: 100%; max-width: 400px; text-align: center; }
+  .teacher-pass-box h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 3px; color: #7a5af8; margin-bottom: 8px; }
+  .teacher-pass-box p { font-size: 0.82rem; color: var(--muted); margin-bottom: 24px; }
+  .decoration { position: fixed; top: 0; right: 0; width: 300px; height: 300px; background: radial-gradient(circle at top right, rgba(240,165,0,0.04), transparent 70%); pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="decoration"></div>
+
+<div class="header">
+  <h1>AMT Knowledge Check</h1>
+  <span class="subtitle">Aviation Mechanic Certification Study Guide</span>
+  <span class="mode-badge" id="modeBadge" style="display:none">Student Mode</span>
+</div>
+<div class="progress-bar-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+
+<!-- MODE SELECT -->
+<div id="modeSelect">
+  <div class="mode-title">Welcome</div>
+  <div class="mode-subtitle">Select your role to continue</div>
+  <div class="mode-cards">
+    <div class="mode-card" onclick="enterStudentMode()">
+      <div class="mode-icon">✈️</div>
+      <div class="mode-name">Student</div>
+      <div class="mode-desc">Take the quiz and submit your results to your instructor.</div>
+    </div>
+    <div class="mode-card teacher-card" onclick="enterTeacherMode()">
+      <div class="mode-icon">📋</div>
+      <div class="mode-name">Teacher</div>
+      <div class="mode-desc">View all student submissions, scores, and section breakdowns.</div>
+    </div>
+  </div>
+</div>
+
+<!-- NAME ENTRY -->
+<div id="nameEntry" style="display:none;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;padding:40px;">
+  <div class="name-box">
+    <h2>Before You Begin</h2>
+    <p>Enter your name so your instructor can identify your submission.</p>
+    <input class="name-input" id="studentNameInput" type="text" placeholder="Full Name" maxlength="60" onkeydown="if(event.key==='Enter')startQuiz()" />
+    <button class="btn btn-primary" style="width:100%" onclick="startQuiz()">Start Quiz →</button>
+  </div>
+</div>
+
+<!-- TEACHER PASSWORD -->
+<div class="teacher-pass" id="teacherPass">
+  <div class="teacher-pass-box">
+    <h2>Teacher Access</h2>
+    <p>Enter the teacher password to view the grade dashboard.</p>
+    <input class="name-input" id="teacherPassInput" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')checkTeacherPass()" style="margin-bottom:16px" />
+    <p id="passError" style="color:var(--wrong-light);font-size:0.8rem;margin-bottom:12px;display:none">Incorrect password. Try again.</p>
+    <button class="btn btn-purple" style="width:100%" onclick="checkTeacherPass()">Enter Dashboard →</button>
+    <br><br>
+    <button class="btn btn-ghost" style="width:100%;font-size:0.7rem" onclick="backToMode()">← Back</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quizWrapper" style="display:none">
+  <div class="stats-row">
+    <div class="stat"><span class="stat-label">Student</span><span class="stat-value accent" id="statName">—</span></div>
+    <div class="stat"><span class="stat-label">Question</span><span class="stat-value accent" id="statQ">1 / 33</span></div>
+    <div class="stat"><span class="stat-label">Score</span><span class="stat-value" id="statScore">0</span></div>
+    <div class="stat"><span class="stat-label">Correct</span><span class="stat-value" id="statCorrect">0</span></div>
+    <div class="stat"><span class="stat-label">Section</span><span class="stat-value" id="statSection">—</span></div>
+  </div>
+  <div class="section-tabs" id="sectionTabs"></div>
+  <div class="main" id="quizArea">
+    <div class="section-badge" id="sectionBadge">Loading...</div>
+    <div class="question-card" id="questionCard">
+      <div class="q-number" id="qNumber"></div>
+      <div class="q-text" id="qText"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" id="prevBtn" onclick="navigate(-1)">← Prev</button>
+      <button class="btn btn-primary" id="nextBtn" onclick="navigate(1)">Next →</button>
+    </div>
+  </div>
+  <div id="resultsScreen">
+    <div class="results-title">Quiz Complete</div>
+    <div class="results-score">Here's how you did across all 11 sections</div>
+    <div class="score-big" id="finalScore">—</div>
+    <div class="score-label">TOTAL SCORE</div>
+    <div class="section-breakdown">
+      <div class="breakdown-title">Section Breakdown</div>
+      <div id="breakdownList"></div>
+    </div>
+    <div class="results-actions">
+      <button class="btn btn-primary" onclick="restartQuiz()">Retake Quiz</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEACHER DASHBOARD -->
+<div id="teacherDash">
+  <div class="dash-header">
+    <div>
+      <div class="dash-title">Grade Dashboard</div>
+      <div class="dash-subtitle">AMT Knowledge Check — Student Results</div>
+    </div>
+    <div class="dash-actions">
+      <button class="btn btn-ghost" onclick="exportCSV()" style="font-size:0.7rem">Export CSV</button>
+      <button class="btn btn-ghost" onclick="clearData()" style="font-size:0.7rem;color:var(--wrong-light);border-color:var(--wrong-light)">Clear All Data</button>
+      <button class="btn btn-ghost" onclick="backToMode()" style="font-size:0.7rem">← Exit</button>
+    </div>
+  </div>
+  <div class="summary-cards" id="summaryCards"></div>
+  <div class="class-avg-bar">
+    <div class="cab-title">Class Average by Section</div>
+    <div id="classAvgBars"></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Student Name</th>
+          <th>Submitted</th>
+          <th>Score</th>
+          <th>Percentage</th>
+          <th>Grade</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody id="gradesTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ===================== QUIZ DATA =====================
+const QUIZ_DATA = [
+  { section: "Weight & Balance", q: "If an aircraft is loaded so that the aft CG limit is exceeded, what flight characteristic is most likely to result?", options: ["The aircraft will be nose-heavy and difficult to rotate on takeoff","The aircraft may be tail-heavy and unable to recover from a stall or spin","The aircraft will exhibit excessive roll instability during cruise"], correct: 1 },
+  { section: "Weight & Balance", q: "How is the moment of an item of equipment determined in weight and balance calculations?", options: ["Divide its weight by its arm (distance from datum)","Multiply its weight by its arm (distance from datum)","Add its weight to its arm (distance from datum)"], correct: 1 },
+  { section: "Weight & Balance", q: "What is the definition of 'arm' as used in aircraft weight and balance?", options: ["The vertical distance from the datum to any point within the aircraft","The horizontal distance from the datum to any point within the aircraft","The diagonal distance from the fulcrum to the center of gravity"], correct: 1 },
+  { section: "Forms & Regulations", q: "When completion of FAA Form 337 is required, how many copies are normally prepared and what is the distribution?", options: ["Three copies — one to the owner, one to the FAA, and one kept in the aircraft","Two copies — one to the aircraft owner and one sent to the FAA Aircraft Registration Branch","One copy — retained in the aircraft maintenance records"], correct: 1 },
+  { section: "Forms & Regulations", q: "Under what circumstances is compliance with a manufacturer's service bulletin mandatory?", options: ["Any time it is issued by the manufacturer for aircraft in commercial service","When the service bulletin is incorporated into an airworthiness directive or other approved data","Whenever it applies to aircraft operated under 14 CFR Part 91"], correct: 1 },
+  { section: "Forms & Regulations", q: "What is the regulatory definition of 'time in service' with regard to maintenance record entries?", options: ["Total flight hours logged since the aircraft's last major overhaul","Time from when the aircraft leaves the surface until it touches down at the next landing","Time from engine start to engine shutdown, including ground operations"], correct: 1 },
+  { section: "Physics", q: "What happens to pressure and velocity when air or fluid passes through the converging section of a venturi?", options: ["Velocity decreases and pressure decreases","Velocity increases and pressure decreases","Velocity increases and pressure increases"], correct: 1 },
+  { section: "Physics", q: "What are the four principal forces acting on an airplane in flight?", options: ["Lift, drag, inertia, and weight","Lift, drag, thrust, and gravity","Lift, thrust, torque, and drag"], correct: 1 },
+  { section: "Physics", q: "What characteristic of the atmosphere primarily determines the speed of sound?", options: ["Pressure","Temperature","Humidity"], correct: 1 },
+  { section: "Aircraft Drawings", q: "What does a hidden line indicate on an aircraft drawing?", options: ["Alternate configurations or future design changes","Invisible edges or contours of a part","Reference dimensions that are not to be used for fabrication"], correct: 1 },
+  { section: "Aircraft Drawings", q: "What are the two methods of depicting tolerances on an aircraft drawing?", options: ["By using shading and cross-hatching, or by using color-coded zones","By using numbers with plus/minus signs, or by using complete minimum and maximum dimension numbers","By using phantom lines and note blocks, or by referencing an appendix"], correct: 1 },
+  { section: "Aircraft Drawings", q: "What is the purpose of zone numbers on aircraft drawings?", options: ["To identify the revision history and approval dates for each area","To provide a means of locating a specific point on the drawing, similar to a map grid","To indicate the inspection priority of different structural zones"], correct: 1 },
+  { section: "Materials, Hardware & Processes", q: "What does the grip length of a bolt correspond to?", options: ["The total length of the bolt from head to tip","The thickness of the material being fastened with the bolt","The length of the threaded portion of the bolt"], correct: 1 },
+  { section: "Materials, Hardware & Processes", q: "For what types of applications are self-locking nuts NOT allowed?", options: ["When installed in wet or corrosive environments","When either the bolt or the nut is subject to rotation","When used in high-temperature applications near the exhaust"], correct: 1 },
+  { section: "Materials, Hardware & Processes", q: "Which non-destructive testing method can be performed without removing surface coatings and is effective for detecting subsurface corrosion?", options: ["Dye penetrant inspection","Eddy current inspection","Magnetic particle inspection"], correct: 1 },
+  { section: "Cleaning & Corrosion Control", q: "What form of corrosion is an attack along grain boundaries of an alloy, usually caused by improper heat treatment?", options: ["Fretting corrosion","Intergranular corrosion","Galvanic corrosion"], correct: 1 },
+  { section: "Cleaning & Corrosion Control", q: "What are the visible signs of filiform corrosion?", options: ["Dark, smoky residue streaming back from rivet heads","Blistered paint surfaces or worm-like thread tracks under the paint","White powdery deposits and pitting on bare metal surfaces"], correct: 1 },
+  { section: "Cleaning & Corrosion Control", q: "Why should aluminum metal polish NOT be used on anodized aluminum?", options: ["It causes galvanic corrosion when applied to anodized surfaces","It removes the anodized coating","It leaves a residue that interferes with paint adhesion"], correct: 1 },
+  { section: "Fluid Lines & Fittings", q: "What is the flare angle for aviation fluid line flares?", options: ["45 degrees","37 degrees","30 degrees"], correct: 1 },
+  { section: "Fluid Lines & Fittings", q: "How can you determine if a flexible hose has been correctly or incorrectly installed?", options: ["Check that all clamps are within 12 inches of each end of the hose","The lay line will be straight if properly installed; a twisted lay line indicates incorrect installation","Verify the end fittings are torqued to the manufacturer's specification"], correct: 1 },
+  { section: "Fluid Lines & Fittings", q: "What percentage of flattening is allowed when bending metal tubing?", options: ["Do not exceed 20% of original diameter","Do not exceed 75% of original diameter","Do not exceed 50% of original diameter"], correct: 1 },
+  { section: "Fundamentals of Electricity", q: "Why can't the charge of a nickel-cadmium battery be determined by measuring the specific gravity of its electrolyte?", options: ["The electrolyte evaporates too quickly to obtain an accurate reading","Its specific gravity does not significantly change during charge or discharge cycles","The potassium hydroxide electrolyte reacts with the hydrometer"], correct: 1 },
+  { section: "Fundamentals of Electricity", q: "What are the three causes of opposition to current flow in an AC circuit?", options: ["Resistance, capacitance, and reluctance","Resistance, inductive reactance, and capacitive reactance","Impedance, resistance, and magnetic flux"], correct: 1 },
+  { section: "Fundamentals of Electricity", q: "What is the principal advantage of AC current over DC current?", options: ["AC current can be stored more efficiently in batteries","Power can be transmitted more efficiently over long distances using transformers","AC circuits have lower impedance than equivalent DC circuits"], correct: 1 },
+  { section: "Ground Operations & Servicing", q: "What is the cause of hydraulic lock in large radial engines?", options: ["Fuel flooding the intake manifold and entering cylinders during priming","Oil seeping past piston rings into the combustion chambers of lower cylinders","Coolant leaking from the cylinder heads and pooling in the combustion chambers"], correct: 1 },
+  { section: "Ground Operations & Servicing", q: "What does the number 100 signify in '100 Low Lead' aviation gasoline?", options: ["The maximum operating temperature in degrees Celsius","The lean mixture performance number (octane rating)","The minimum flash point temperature of the fuel in Fahrenheit"], correct: 1 },
+  { section: "Ground Operations & Servicing", q: "What is meant by a 'hot start' when starting a turbine engine?", options: ["Starting the engine when ambient temperatures exceed 90°F","Ignition with an excessively rich mixture causing a rapid temperature rise that may exceed EGT limits","A start attempt that results in the engine hung at idle RPM without accelerating"], correct: 1 },
+  { section: "Human Factors", q: "What is the ultimate goal of human factors training in aviation maintenance?", options: ["To establish written procedures that eliminate the need for mechanic judgment","To reduce the introduction of human error, thereby improving safety","To increase productivity by optimizing workflow in maintenance facilities"], correct: 1 },
+  { section: "Human Factors", q: "Omission, commission, and extraneous are three types of what?", options: ["Maintenance documentation requirements","Human error","Regulatory violations"], correct: 1 },
+  { section: "Human Factors", q: "What do you call a series of human errors that are allowed to build until an accident occurs?", options: ["A systemic failure","A chain of events","A cascading discrepancy"], correct: 1 },
+  { section: "Inspection Concepts", q: "An aircraft is flown four hours over the 100-hour inspection limit to reach a maintenance facility. How are those extra hours handled?", options: ["They are forgiven and the next 100-hour period begins from zero at the maintenance facility","They are included in the next 100-hour time-in-service period","A special flight permit must be filed retroactively to cover the excess hours"], correct: 1 },
+  { section: "Inspection Concepts", q: "What types of operations require that aircraft operating under 14 CFR Part 91 undergo 100-hour inspections?", options: ["All aircraft used in commercial operations, including charter and fractional ownership","Aircraft operated for compensation or hire, or used for flight instruction when the aircraft is provided by the instructor","Aircraft with more than 1,000 total flight hours that operate in controlled airspace"], correct: 1 },
+  { section: "Inspection Concepts", q: "When can an aircraft with an expired annual inspection be flown to a maintenance base for the inspection?", options: ["When the owner notifies the FAA in writing prior to the flight","When a special flight permit has been issued by the FAA","When the flight is conducted under VFR in uncontrolled airspace only"], correct: 1 },
+  { section: "Mathematics", q: "What is the key step required in order to add or subtract unlike fractions?", options: ["Convert both fractions to mixed numbers before performing the operation","Find the lowest common denominator","Round each fraction to the nearest tenth before adding"], correct: 1 },
+  { section: "Mathematics", q: "How do you divide one fraction by another?", options: ["Multiply both numerators and divide the result by the sum of the denominators","Invert the divisor and multiply the numerators together and the denominators together","Find the lowest common denominator, then divide the numerators"], correct: 1 },
+  { section: "Mathematics", q: "What is a proportion?", options: ["A comparison of two quantities expressed as a single decimal value","A statement of equality between two or more ratios","The result obtained when a ratio is converted to a percentage"], correct: 1 },
+];
+
+const SECTIONS = [...new Set(QUIZ_DATA.map(q => q.section))];
+const TEACHER_PASSWORD = "amt2024";
+const STORAGE_KEY = "amt_quiz_grades";
+
+// ===================== STATE =====================
+let current = 0;
+let answers = new Array(QUIZ_DATA.length).fill(null);
+let studentName = "";
+
+// ===================== STORAGE =====================
+function loadGrades() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch(e) { return []; }
+}
+function saveGrade(entry) {
+  const grades = loadGrades();
+  grades.push(entry);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(grades));
+}
+function clearGrades() {
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+// ===================== MODE SELECT =====================
+function enterStudentMode() {
+  document.getElementById('modeSelect').style.display = 'none';
+  document.getElementById('nameEntry').style.display = 'flex';
+  document.getElementById('modeBadge').style.display = 'inline-block';
+  document.getElementById('modeBadge').textContent = 'Student Mode';
+  document.getElementById('modeBadge').className = 'mode-badge';
+  setTimeout(() => document.getElementById('studentNameInput').focus(), 100);
+}
+function enterTeacherMode() {
+  document.getElementById('modeSelect').style.display = 'none';
+  document.getElementById('teacherPass').style.display = 'flex';
+  document.getElementById('modeBadge').style.display = 'inline-block';
+  document.getElementById('modeBadge').textContent = 'Teacher Mode';
+  document.getElementById('modeBadge').className = 'mode-badge teacher';
+  setTimeout(() => document.getElementById('teacherPassInput').focus(), 100);
+}
+function backToMode() {
+  document.getElementById('modeSelect').style.display = 'flex';
+  document.getElementById('teacherPass').style.display = 'none';
+  document.getElementById('teacherDash').style.display = 'none';
+  document.getElementById('nameEntry').style.display = 'none';
+  document.getElementById('quizWrapper').style.display = 'none';
+  document.getElementById('modeBadge').style.display = 'none';
+  document.getElementById('teacherPassInput').value = '';
+  document.getElementById('passError').style.display = 'none';
+  document.getElementById('progressBar').style.width = '0%';
+}
+function checkTeacherPass() {
+  const val = document.getElementById('teacherPassInput').value;
+  if (val === TEACHER_PASSWORD) {
+    document.getElementById('teacherPass').style.display = 'none';
+    document.getElementById('teacherDash').style.display = 'block';
+    renderDashboard();
+  } else {
+    document.getElementById('passError').style.display = 'block';
+    document.getElementById('teacherPassInput').value = '';
+    document.getElementById('teacherPassInput').focus();
+  }
+}
+
+// ===================== QUIZ =====================
+function startQuiz() {
+  const name = document.getElementById('studentNameInput').value.trim();
+  if (!name) { document.getElementById('studentNameInput').focus(); return; }
+  studentName = name;
+  answers = new Array(QUIZ_DATA.length).fill(null);
+  current = 0;
+  document.getElementById('nameEntry').style.display = 'none';
+  document.getElementById('quizWrapper').style.display = 'block';
+  document.getElementById('statName').textContent = studentName;
+  buildSectionTabs();
+  renderQuestion();
+}
+
+function getSectionScore(sectionName) {
+  const qs = QUIZ_DATA.map((q,i) => ({q,i})).filter(({q}) => q.section === sectionName);
+  return { correct: qs.filter(({i}) => answers[i] === QUIZ_DATA[i].correct).length, total: qs.length, answered: qs.filter(({i}) => answers[i] !== null).length };
+}
+
+function buildSectionTabs() {
+  const tabs = document.getElementById('sectionTabs');
+  tabs.innerHTML = SECTIONS.map((s,i) => {
+    const sc = getSectionScore(s);
+    const isDone = sc.answered === sc.total;
+    return `<button class="section-tab ${isDone?'done':''}" id="tab-${i}" onclick="jumpToSection('${s.replace(/'/g,"\\'")}')"> ${s}</button>`;
+  }).join('');
+}
+function jumpToSection(name) {
+  const idx = QUIZ_DATA.findIndex(q => q.section === name);
+  if (idx !== -1) { current = idx; renderQuestion(); }
+}
+
+function renderQuestion() {
+  const q = QUIZ_DATA[current];
+  document.getElementById('qNumber').textContent = `QUESTION ${current+1} OF ${QUIZ_DATA.length}`;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('sectionBadge').textContent = q.section;
+  document.getElementById('statQ').textContent = `${current+1} / ${QUIZ_DATA.length}`;
+  const numAnswered = answers.filter(a=>a!==null).length;
+  document.getElementById('statScore').textContent = `${answers.filter((a,i)=>a===QUIZ_DATA[i].correct).length} / ${numAnswered||1}`;
+  document.getElementById('statCorrect').textContent = answers.filter((a,i)=>a===QUIZ_DATA[i].correct).length;
+  document.getElementById('statSection').textContent = q.section.split(' ')[0];
+
+  const letters = ['A','B','C'];
+  document.getElementById('options').innerHTML = q.options.map((o,i) => {
+    let cls = '';
+    if (answers[current] !== null) {
+      if (i === q.correct) cls = 'correct';
+      else if (i === answers[current]) cls = 'wrong';
+    }
+    return `<button class="option-btn ${cls}" onclick="selectAnswer(${i})" ${answers[current]!==null?'disabled':''}><span class="option-letter">${letters[i]}</span><span>${o}</span></button>`;
+  }).join('');
+
+  const fb = document.getElementById('feedback');
+  if (answers[current] !== null) {
+    const correct = answers[current] === q.correct;
+    fb.className = `feedback show ${correct?'correct':'wrong'}`;
+    fb.textContent = correct ? '✓ Correct! Well done.' : `✗ Incorrect. The correct answer is: ${q.options[q.correct]}`;
+  } else { fb.className = 'feedback'; }
+
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').textContent = current === QUIZ_DATA.length-1 ? 'Finish & Submit' : 'Next →';
+  document.getElementById('progressBar').style.width = ((current+1)/QUIZ_DATA.length*100)+'%';
+  buildSectionTabs();
+  SECTIONS.forEach((s,i) => {
+    const tab = document.getElementById(`tab-${i}`);
+    if (tab) { tab.classList.toggle('active', q.section===s); }
+  });
+  document.getElementById('quizArea').style.display = 'block';
+  document.getElementById('resultsScreen').style.display = 'none';
+}
+
+function selectAnswer(idx) {
+  if (answers[current] !== null) return;
+  answers[current] = idx;
+  renderQuestion();
+}
+function navigate(dir) {
+  if (dir === 1 && current === QUIZ_DATA.length-1) { showResults(); return; }
+  current = Math.max(0, Math.min(QUIZ_DATA.length-1, current+dir));
+  renderQuestion();
+}
+
+function showResults() {
+  document.getElementById('quizArea').style.display = 'none';
+  document.getElementById('resultsScreen').style.display = 'block';
+  document.getElementById('resultsScreen').style.animation = 'fadeIn 0.4s ease';
+
+  const totalCorrect = answers.filter((a,i)=>a===QUIZ_DATA[i].correct).length;
+  document.getElementById('finalScore').textContent = `${totalCorrect}/${QUIZ_DATA.length}`;
+
+  const breakdown = document.getElementById('breakdownList');
+  breakdown.innerHTML = SECTIONS.map(s => {
+    const sc = getSectionScore(s);
+    const pct = Math.round((sc.correct/sc.total)*100);
+    return `<div class="breakdown-item"><span class="breakdown-name">${s}</span><div class="breakdown-bar"><div class="breakdown-fill" style="width:${pct}%"></div></div><span class="breakdown-score" style="color:${pct>=67?'var(--correct-light)':'var(--wrong-light)'}">${sc.correct}/${sc.total}</span></div>`;
+  }).join('');
+
+  // Save to storage
+  const sectionBreakdown = {};
+  SECTIONS.forEach(s => { const sc = getSectionScore(s); sectionBreakdown[s] = { correct: sc.correct, total: sc.total }; });
+  saveGrade({ name: studentName, timestamp: new Date().toISOString(), totalCorrect, total: QUIZ_DATA.length, sections: sectionBreakdown });
+}
+
+function restartQuiz() {
+  answers = new Array(QUIZ_DATA.length).fill(null);
+  current = 0;
+  document.getElementById('quizArea').style.display = 'block';
+  document.getElementById('resultsScreen').style.display = 'none';
+  renderQuestion();
+}
+
+// ===================== TEACHER DASHBOARD =====================
+function letterGrade(pct) {
+  if (pct >= 90) return { g:'A', cls:'grade-a' };
+  if (pct >= 80) return { g:'B', cls:'grade-b' };
+  if (pct >= 70) return { g:'C', cls:'grade-c' };
+  return { g:'F', cls:'grade-f' };
+}
+
+function renderDashboard() {
+  const grades = loadGrades();
+  // Summary cards
+  const avg = grades.length ? Math.round(grades.reduce((s,g)=>s+g.totalCorrect/g.total*100,0)/grades.length) : 0;
+  const passing = grades.filter(g=>g.totalCorrect/g.total>=0.7).length;
+  document.getElementById('summaryCards').innerHTML = `
+    <div class="summary-card"><div class="sc-label">Students</div><div class="sc-value">${grades.length}</div></div>
+    <div class="summary-card"><div class="sc-label">Class Average</div><div class="sc-value purple">${grades.length?avg+'%':'—'}</div></div>
+    <div class="summary-card"><div class="sc-label">Passing (≥70%)</div><div class="sc-value green">${passing}</div></div>
+    <div class="summary-card"><div class="sc-label">Needs Review</div><div class="sc-value" style="color:var(--wrong-light)">${grades.length-passing}</div></div>
+  `;
+
+  // Class avg by section
+  if (grades.length) {
+    const cabHtml = SECTIONS.map(s => {
+      const sectionAvg = Math.round(grades.reduce((sum,g)=>sum+(g.sections[s]?g.sections[s].correct/g.sections[s].total:0),0)/grades.length*100);
+      const color = sectionAvg >= 70 ? 'var(--correct-light)' : sectionAvg >= 50 ? 'var(--accent)' : 'var(--wrong-light)';
+      return `<div class="cab-row"><span class="cab-name">${s}</span><div class="cab-bar-wrap"><div class="cab-fill" style="width:${sectionAvg}%;background:${color}"></div></div><span class="cab-pct">${sectionAvg}%</span></div>`;
+    }).join('');
+    document.getElementById('classAvgBars').innerHTML = cabHtml;
+  } else {
+    document.getElementById('classAvgBars').innerHTML = '<div style="color:var(--muted);font-size:0.8rem;font-family:IBM Plex Mono,monospace">No submissions yet.</div>';
+  }
+
+  // Table
+  const tbody = document.getElementById('gradesTable');
+  if (!grades.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">NO SUBMISSIONS YET — SHARE THE QUIZ WITH YOUR STUDENTS</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = grades.map((g,idx) => {
+    const pct = Math.round(g.totalCorrect/g.total*100);
+    const { g:letter, cls } = letterGrade(pct);
+    const date = new Date(g.timestamp);
+    const dateStr = date.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) + ' ' + date.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    return `
+      <tr>
+        <td><strong>${g.name}</strong></td>
+        <td style="color:var(--muted);font-size:0.8rem">${dateStr}</td>
+        <td><span style="font-family:'IBM Plex Mono',monospace">${g.totalCorrect}/${g.total}</span></td>
+        <td><span style="font-family:'IBM Plex Mono',monospace;color:${pct>=70?'var(--correct-light)':pct>=50?'var(--accent)':'var(--wrong-light)'}">${pct}%</span></td>
+        <td><span class="grade-pill ${cls}">${letter}</span></td>
+        <td><button class="expand-btn" onclick="toggleDetail(${idx})">▼ View</button></td>
+      </tr>
+      <tr class="detail-row" id="detail-row-${idx}">
+        <td colspan="6">
+          <div class="detail-inner" id="detail-inner-${idx}">
+            ${SECTIONS.map(s => {
+              const sd = g.sections[s];
+              if (!sd) return '';
+              const sp = Math.round(sd.correct/sd.total*100);
+              return `<div class="detail-section"><div class="detail-section-name">${s}</div><div class="detail-section-score" style="color:${sp>=67?'var(--correct-light)':sp>=40?'var(--accent)':'var(--wrong-light)'}">${sd.correct}/${sd.total} &nbsp;(${sp}%)</div></div>`;
+            }).join('')}
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function toggleDetail(idx) {
+  const inner = document.getElementById(`detail-inner-${idx}`);
+  const btn = document.querySelector(`#detail-row-${idx}`).previousElementSibling.querySelector('.expand-btn');
+  const isOpen = inner.classList.toggle('open');
+  btn.textContent = isOpen ? '▲ Hide' : '▼ View';
+}
+
+function exportCSV() {
+  const grades = loadGrades();
+  if (!grades.length) { alert('No grades to export yet.'); return; }
+  const headers = ['Name','Date','Score','Total','Percentage','Grade',...SECTIONS];
+  const rows = grades.map(g => {
+    const pct = Math.round(g.totalCorrect/g.total*100);
+    const letter = letterGrade(pct).g;
+    const date = new Date(g.timestamp).toLocaleString();
+    const sectionCols = SECTIONS.map(s => g.sections[s] ? `${g.sections[s].correct}/${g.sections[s].total}` : '0/0');
+    return [g.name, date, g.totalCorrect, g.total, pct+'%', letter, ...sectionCols];
+  });
+  const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'AMT_Quiz_Grades.csv';
+  a.click();
+}
+
+function clearData() {
+  if (confirm('Are you sure you want to delete ALL student grade data? This cannot be undone.')) {
+    clearGrades();
+    renderDashboard();
+  }
+}
+</script>
+</body>
+</html>
